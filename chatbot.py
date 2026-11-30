@@ -1,4 +1,5 @@
 from geminiClient import GeminiClient
+from tools import ensure_request_allowed
 
 
 def main():
@@ -8,6 +9,9 @@ def main():
 
     while True:
         user_input = input('User: ')
+        if not ensure_request_allowed(user_input):
+            print('Agri: Sorry, I can only answer read-only questions about agriculture data. Please ask a different question.')
+            continue
         command = user_input.strip().lower().split()
 
         if not command:
