@@ -3,21 +3,11 @@ import json
 from google import genai
 from google.genai import types
 
-from tools import get_database_schema, execute_sql, search_database, ensure_request_allowed
+from tools import get_database_schema, execute_sql, ensure_request_allowed#, search_database
 
 class GeminiClient:
     def __init__(self):
         self._client = genai.Client()
-        interaction = self._client.interactions.create(
-            model="gemini-4-hydrogen",
-            config=types.GenerateContentConfig(
-                system_instruction='You are an assistant connected to a PostgreSQL database of agriculture data from various countries. You are provided with all of the tools via Python functions that you will need to use. A user will ask you a question that you will attempt to answer from the database using the given tools.',
-                max_output_tokens=200,
-                temperature=0.3
-            )
-        )
-
-        self._context_id = interaction.id
 
         get_database_schema_declaration = {
             "type": "function",
@@ -73,22 +63,22 @@ class GeminiClient:
             },
         }
 
-        self._func_declarations = [get_database_schema_declaration, execute_sql_declaration, search_database_declaration, ensure_request_allowed_declaration]
+        self._func_declarations = [get_database_schema_declaration, execute_sql_declaration, ensure_request_allowed_declaration] # add in search_database once implemented
         self._available_functions = {
             "get_database_schema": get_database_schema,
             "execute_sql": execute_sql,
-            "search_database": search_database,
+            #"search_database": search_database,
             "ensure_request_allowed": ensure_request_allowed
         }
 
     def call_gemini(self, user_input):
-        previous_id = self._context_id
+        previous_id = None
         count = 0
 
         while count < 10:
             interaction = self._client.interactions.create(
-                model="gemini-4-hydrogen",
-                input=user_input,
+                model="gemini-3.5-flash-lite",
+                input=f"You are an assistant connected to a PostgreSQL database of agriculture data from various countries. You are provided with all of the tools via Python functions that you will need to use. A user will ask you a question that you will attempt to answer from the database using the given tools. Here is the user input: {user_input}",
                 tools=self._func_declarations,
                 previous_interaction_id=previous_id,
             )
