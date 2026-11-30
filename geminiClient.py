@@ -78,23 +78,24 @@ class GeminiClient:
         while count < 10:
             interaction = self._client.interactions.create(
                 model="gemini-3.5-flash-lite",
-                input=f"You are an assistant connected to a PostgreSQL database of agriculture data from various countries. You are provided with all of the tools via Python functions that you will need to use. A user will ask you a question that you will attempt to answer from the database using the given tools. Here is the user input: {user_input}",
+                system_instruction="You are an assistant connected to a PostgreSQL database of agriculture data from various countries. You are provided with all of the tools via Python functions that you will need to use. A user will ask you a question that you will attempt to answer from the database using the given tools. Once you have the query results, answer the user in plain language.",
+                input=user_input,
                 tools=self._func_declarations,
                 previous_interaction_id=previous_id,
             )
-
             function_results = []
             for step in interaction.steps:
                 if step.type == "function_call":
                     result = self._available_functions[step.name](**step.arguments)
-                    print(f"Called {step.name}({step.arguments}) → {result}")
                     function_results.append({
                         "type": "function_result",
                         "name": step.name,
                         "call_id": step.id,
-                        "result": [{"type": "text", "text": json.dumps(result)}],
+                        "result": [{"type": "text", "text": json.dumps(result, default=str)}],
                     })
                 else:
+                    if interaction.output_text == "" or not interaction.output_text:
+                        continue
                     return interaction.output_text
 
             if not function_results:
