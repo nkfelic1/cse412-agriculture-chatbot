@@ -45,3 +45,44 @@ def execute_sql(query):
 # Test the execute_sql function
 # print(execute_sql("SELECT * FROM item LIMIT 5;"))
 
+
+
+# Search the database for names that match the user's keywords
+# Returns a list of dicts: which table matched, the code, and the exact name stored in the database
+def search_database(keywords):
+    # Gemini may send a list (["India", "almonds"]) or one string ("India almonds")
+    if isinstance(keywords, str):
+        keywords = keywords.replace(',', ' ').split()
+    keywords = [str(k).strip() for k in keywords if str(k).strip()]
+
+    # each search: (what it is, SQL that finds matching rows for one keyword)
+    searches = [
+        ('country',       "SELECT c_area_code::text, c_name FROM country WHERE c_name ILIKE %s"),
+        ('income_level',  "SELECT DISTINCT c_income_level, c_income_level FROM country WHERE c_income_level ILIKE %s"),
+        ('country_group', "SELECT cg_code::text, TRIM(cg_name) FROM country_group WHERE cg_name ILIKE %s"),
+        ('item',          "SELECT i_item_code::text, i_name FROM item WHERE i_name ILIKE %s"),
+        ('item_group',    "SELECT TRIM(ig_code), TRIM(ig_name) FROM item_group WHERE ig_name ILIKE %s"),
+        ('element',       "SELECT DISTINCT e_element_code::text, e_name || ' (' || e_unit || ')' FROM element WHERE e_name ILIKE %s"),
+    ]
+
+    results = []
+    conn = get_connection()
+    cur = conn.cursor()
+    try:
+        for keyword in keywords:
+            if len(keyword) < 3:      # very short words ("US", "of") match too much, e.g. "US" matches Australia
+                continue
+            pattern = '%' + keyword + '%'
+            for table, sql in searches:
+                cur.execute(sql + " LIMIT 10", (pattern,))
+                for code, name in cur.fetchall():
+                    results.append({'keyword': keyword, 'table': table, 'code': code, 'name': name})
+    except Exception as e:
+        return f"Search error: {e}"
+    finally:
+        cur.close()
+        conn.close()
+
+    if not results:
+        return "No matches found. Try a different spelling or a more general word."
+    return results
