@@ -3,7 +3,7 @@ import json
 from google import genai
 from google.genai import types
 
-from tools import get_database_schema, execute_sql, ensure_request_allowed#, search_database
+from tools import get_database_schema, execute_sql, ensure_request_allowed, search_database
 
 class GeminiClient:
     def __init__(self):
@@ -39,8 +39,9 @@ class GeminiClient:
                 "type": "object",
                 "properties": {
                     "keywords": {
-                        "type": "list",
-                        "description": "List of keywords from the user input to search the database with."
+                        "type": "array",
+                        "items": {"type": "string"},
+                        "description": "Full words from the user's question (country, product, region, measure or income level names). Use full names, not abbreviations."
                     },
                 },
                 "required": ["keywords"],
@@ -63,11 +64,11 @@ class GeminiClient:
             },
         }
 
-        self._func_declarations = [get_database_schema_declaration, execute_sql_declaration, ensure_request_allowed_declaration] # add in search_database once implemented
+        self._func_declarations = [get_database_schema_declaration, execute_sql_declaration, ensure_request_allowed_declaration, search_database_declaration]
         self._available_functions = {
             "get_database_schema": get_database_schema,
             "execute_sql": execute_sql,
-            #"search_database": search_database,
+            "search_database": search_database,
             "ensure_request_allowed": ensure_request_allowed
         }
 
