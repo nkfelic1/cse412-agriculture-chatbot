@@ -3,7 +3,7 @@ from connectDB import get_connection, load_config
 
 def get_database_schema():
     # get and return the database schema
-    query = "SELECT TABLE_SCHEMA, TABLE_NAME, COLUMN_NAME, DATA_TYPE, CHARACTER_MAXIMUM_LENGTH, IS_NULLABLE FROM INFORMATION_SCHEMA.COLUMNS ORDER BY TABLE_SCHEMA, TABLE_NAME, ORDINAL_POSITION;"
+    query = "SELECT TABLE_SCHEMA, TABLE_NAME, COLUMN_NAME, DATA_TYPE, CHARACTER_MAXIMUM_LENGTH, IS_NULLABLE FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = 'public' ORDER BY TABLE_SCHEMA, TABLE_NAME, ORDINAL_POSITION;"
     return execute_sql(query)
 
 import re
@@ -41,11 +41,6 @@ def execute_sql(query):
     finally: 
         cur.close()
         conn.close()
-
-# Test the execute_sql function
-# print(execute_sql("SELECT * FROM item LIMIT 5;"))
-
-
 
 # Search the database for names that match the user's keywords
 # Returns a list of dicts: which table matched, the code, and the exact name stored in the database
