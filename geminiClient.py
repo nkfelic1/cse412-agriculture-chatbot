@@ -87,7 +87,10 @@ class GeminiClient:
             function_results = []
             for step in interaction.steps:
                 if step.type == "function_call":
-                    result = self._available_functions[step.name](**step.arguments)
+                    try:
+                        result = self._available_functions[step.name](**step.arguments)
+                    except Exception as e:
+                        result = f"Error calling {step.name}: {e}. Call it again with the correct arguments."
                     function_results.append({
                         "type": "function_result",
                         "name": step.name,
